@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "Astraflow",
+    "version": "0.1.0"
+  },
+  "api": {
+    "base": "/api",
+    "auth": "/api/auth",
+    "admin": "/api/admin"
+  },
+  "storage": {
+    "settings_key": "astraflow-settings",
+    "token_key": "astraflow_token",
+    "user_key": "astraflow_user"
+  },
+  "features": {
+    "dark_mode": false,
+    "notifications": true,
+    "mui_migration": true
+  }
+}

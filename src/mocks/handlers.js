@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { auditLog } from '../lib/auditLog.js'
 
 // ---------------------------------------------------------------------------
 // Mock data
@@ -85,6 +86,57 @@ export const handlers = [
     const q = url.searchParams.get('q') || ''
 
     return HttpResponse.json(paginate(mockOrders, page, limit, q, ['id', 'customer', 'product']))
+  }),
+
+  // ---- Admin mutations (audit-logged) ----
+
+  http.put('/api/admin/users/:id', async ({ params, request }) => {
+    const id = Number(params.id)
+    const body = await request.json()
+    const idx = mockUsers.findIndex(u => u.id === id)
+    if (idx === -1) return HttpResponse.json({ error: 'User not found' }, { status: 404 })
+
+    // Update user fields
+    mockUsers[idx] = { ...mockUsers[idx], ...body }
+
+    auditLog({
+      userId: '00000000-0000-0000-0000-000000000001',
+      action: 'user.update',
+      target: String(id),
+      detail: body,
+    })
+
+    return HttpResponse.json(mockUsers[idx])
+  }),
+
+  http.delete('/api/admin/users/:id', ({ params }) => {
+    const id = Number(params.id)
+    const idx = mockUsers.findIndex(u => u.id === id)
+    if (idx === -1) return HttpResponse.json({ error: 'User not found' }, { status: 404 })
+
+    const [removed] = mockUsers.splice(idx, 1)
+
+    auditLog({
+      userId: '00000000-0000-0000-0000-000000000001',
+      action: 'user.delete',
+      target: String(id),
+      detail: { name: removed.name, email: removed.email },
+    })
+
+    return HttpResponse.json({ success: true })
+  }),
+
+  http.put('/api/admin/config', async ({ request }) => {
+    const body = await request.json()
+
+    auditLog({
+      userId: '00000000-0000-0000-0000-000000000001',
+      action: 'config.update',
+      target: null,
+      detail: body,
+    })
+
+    return HttpResponse.json({ success: true })
   }),
 
   // ---- Dashboard stats ----

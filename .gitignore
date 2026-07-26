@@ -1,0 +1,5 @@
+dist
+graphify-out
+node_modules
+.DS_Store
+graphify-out

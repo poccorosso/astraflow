@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { User, Settings } from "lucide-react";
 import { getApiUrl } from "@/config/api";
+import { Avatar } from "@/components/ui/avatar";
 import { UserProfile } from "@/models/UserProfile";
 
 interface ProfileSelectorProps {
@@ -106,6 +107,12 @@ const ProfileSelector=({
           <SelectValue placeholder="Select profile">
             {selectedProfile ? (
               <div className="flex items-center gap-2">
+                <Avatar
+                  src={selectedProfile.avatar_url}
+                  alt={selectedProfile.name}
+                  size="sm"
+                  fallback={selectedProfile.name?.charAt(0) || "?"}
+                />
                 <span className="font-medium">{selectedProfile.name}</span>
                 <span className="text-xs text-muted-foreground">
                   ({selectedProfile.experience_level})

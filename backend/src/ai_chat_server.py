@@ -23,14 +23,16 @@ python ai_chat_server.py
 Port: 3000 (avoids conflicts with LangGraph dev port)
 """
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
 import uvicorn
 import sys
 import os
 import asyncio
+import uuid
 
 # Add agent directory to Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'agent'))
@@ -53,6 +55,13 @@ app = FastAPI(
 
 # Include analysis service router
 app.include_router(analysis_router, prefix="/api/analysis", tags=["analysis"])
+
+# Ensure uploads directory exists
+UPLOADS_DIR = os.path.join(os.path.dirname(__file__), '..', 'uploads')
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+# Mount uploads directory for static file serving
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 # Add CORS support
 # This allows frontend to access API from different port
@@ -125,6 +134,39 @@ async def health_check():
         "service": "ai-chat",
         "message": "AI Chat API is running"
     }
+
+@app.post("/api/upload/avatar")
+async def upload_avatar(file: UploadFile = File(...)):
+    """
+    Upload a user avatar image.
+    Saves to the uploads directory and returns the relative path.
+    """
+    try:
+        # Validate file type
+        if file.content_type and not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Only image files are allowed")
+
+        # Generate unique filename preserving extension
+        ext = os.path.splitext(file.filename or ".jpg")[1] or ".jpg"
+        filename = f"avatar_{uuid.uuid4().hex}{ext}"
+        filepath = os.path.join(UPLOADS_DIR, filename)
+
+        # Save file
+        contents = await file.read()
+        with open(filepath, "wb") as f:
+            f.write(contents)
+
+        # Return relative path
+        return {
+            "success": True,
+            "url": f"/uploads/{filename}",
+            "filename": filename
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Avatar upload failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
 
 @app.post("/api/chat", response_model=AIChatResponse)
 async def ai_chat(request: AIChatRequest, req: Request):
@@ -597,6 +639,7 @@ async def get_available_models():
 # User Profile Management APIs
 class ProfileRequest(BaseModel):
     name: str = ""
+    avatar_url: str = ""
     background: str = ""
     role: str = ""
     experience_level: str = "intermediate"

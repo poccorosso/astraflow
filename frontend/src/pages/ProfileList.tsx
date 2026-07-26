@@ -2,17 +2,18 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { 
-  User, 
-  Plus, 
-  Edit, 
-  Trash2, 
+import {
+  User,
+  Plus,
+  Edit,
+  Trash2,
   Loader2,
   Users,
   Briefcase,
   GraduationCap
 } from "lucide-react";
 import { getApiUrl } from "@/config/api";
+import { Avatar } from "@/components/ui/avatar";
 import { UserProfile } from "@/models/UserProfile";
 
 interface ProfileListProps {
@@ -176,7 +177,12 @@ export function ProfileList({
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <CardTitle className="text-lg flex items-center gap-2">
-                      <User className="w-4 h-4" />
+                      <Avatar
+                        src={profile.avatar_url}
+                        alt={profile.name || "Avatar"}
+                        size="sm"
+                        fallback={profile.name?.charAt(0) || "?"}
+                      />
                       {profile.name || 'Unnamed Profile'}
                     </CardTitle>
                     {profile.role && (

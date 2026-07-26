@@ -19,8 +19,10 @@ import {
   Briefcase,
   GraduationCap,
   Loader2,
+  Camera,
 } from "lucide-react";
-import { getApiUrl } from "@/config/api";
+import { getApiUrl, API_CONFIG } from "@/config/api";
+import { Avatar } from "@/components/ui/avatar";
 import { UserProfile } from "@/models/UserProfile";
 
 // TagInput component defined outside to prevent re-creation on each render
@@ -119,6 +121,9 @@ export function ProfilePage({ editProfile, onBack }: ProfilePageProps) {
   const [newInterest, setNewInterest] = useState("");
   const [newProject, setNewProject] = useState("");
   const [newObjective, setNewObjective] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   // Load profile data when component mounts or editProfile changes
   useEffect(() => {
@@ -126,6 +131,7 @@ export function ProfilePage({ editProfile, onBack }: ProfilePageProps) {
       // Editing existing profile - load the passed profile data
       setProfile({
         id: editProfile.id,
+        avatar_url: editProfile.avatar_url,
         name: editProfile.name || "",
         background: editProfile.background || "",
         role: editProfile.role || "",
@@ -146,6 +152,52 @@ export function ProfilePage({ editProfile, onBack }: ProfilePageProps) {
       loadDefaultProfile();
     }
   }, [editProfile]);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setAvatarFile(file);
+
+    // Create local preview
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAvatarPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const uploadAvatar = async (): Promise<string | null> => {
+    if (!avatarFile) return profile.avatar_url || null;
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", avatarFile);
+
+      const response = await fetch(
+        `${API_CONFIG.ai_chat.baseUrl}/api/upload/avatar`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.url) {
+          return data.url; // returns relative path like "/uploads/abc.jpg"
+        }
+      }
+      console.error("Avatar upload failed");
+      return profile.avatar_url || null;
+    } catch (error) {
+      console.error("Failed to upload avatar:", error);
+      return profile.avatar_url || null;
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   const loadDefaultProfile = async () => {
     setIsLoading(true);
@@ -171,8 +223,12 @@ export function ProfilePage({ editProfile, onBack }: ProfilePageProps) {
     setMessage(null);
 
     try {
+      // Upload avatar first if a new file was selected
+      const avatarUrl = await uploadAvatar();
+
       const profileData = {
         ...profile,
+        avatar_url: avatarUrl || profile.avatar_url,
         skills: profile.skills.join(", "),
         keywords: profile.keywords.join(", "),
         interests: profile.interests.join(", "),
@@ -314,6 +370,37 @@ export function ProfilePage({ editProfile, onBack }: ProfilePageProps) {
                 <User className="w-4 h-4" />
                 Basic Information
               </h3>
+
+              {/* Avatar Upload Section */}
+              <div className="flex flex-col items-center gap-3 py-2">
+                <div className="relative group">
+                  <Avatar
+                    src={avatarPreview || profile.avatar_url}
+                    alt={profile.name || "Avatar"}
+                    size="xl"
+                    fallback={profile.name?.charAt(0) || "?"}
+                  />
+                  <label
+                    htmlFor="avatar-upload"
+                    className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity"
+                  >
+                    <Camera className="w-6 h-6 text-white" />
+                  </label>
+                  <input
+                    id="avatar-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarChange}
+                  />
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Click avatar to upload photo
+                </span>
+                {isUploadingAvatar && (
+                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
 
               <div>
                 <label className="text-sm font-medium">Name</label>

@@ -18,6 +18,7 @@ dependencies = [
     "langgraph-cli",
     "langgraph-api",
     "fastapi",
+    "python-multipart",
     "google-genai",
     "openai>=1.0.0",
 ]

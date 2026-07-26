@@ -28,6 +28,7 @@ class UserProfile:
     learning_objectives: List[str]
     created_at: str
     updated_at: str
+    avatar_url: str = ""  # relative URL like "/uploads/abc.jpg"
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert profile to dictionary"""
